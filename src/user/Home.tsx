@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowIcon, CalendarIcon, DownloadIcon, FaceIcon, ShieldIcon } from "../components/icons";
 import { Button, Hoverable, Kicker, Reveal, titleStyle } from "../components/ui";
-import type { Lang } from "../data";
+import { getWhatsAppUrl, type Lang } from "../data";
 import { useSectionProgress } from "../hooks";
 import { useAppDispatch, useAppSelector, useLang, useViewport } from "../store";
 import { openBooking } from "../store/uiSlice";
@@ -626,7 +626,7 @@ function Delivery() {
 function Finale() {
   const dispatch = useAppDispatch();
   const ref = useSectionProgress<HTMLElement>();
-  const { rtl, viewport, t } = useHome();
+  const { lang, rtl, viewport, t } = useHome();
   const book = () => dispatch(openBooking());
   return (
     <section
@@ -641,19 +641,21 @@ function Finale() {
       }}
     >
       <ScrollThread d="M6 0 C2 50 8 82 30 84 C44 85 49 72 50 60" />
-      <span
+      <img
+        src="./logo.png"
+        alt=""
         aria-hidden="true"
         style={{
           position: "absolute",
           left: "50%",
           top: "60%",
-          width: 12,
-          height: 12,
-          borderRadius: "50%",
+          width: 36,
+          height: 36,
+          objectFit: "contain",
           zIndex: -1,
+          pointerEvents: "none",
           transform: "translate(-50%, -50%) scale(clamp(0, calc((var(--pfn-p, 0) - 0.35) * 5), 1))",
-          background: C.paper,
-          boxShadow: `0 0 0 3px ${C.brass}, 0 0 34px 10px rgba(201, 154, 69, 0.58)`,
+          filter: "drop-shadow(0 0 18px rgba(201, 154, 69, 0.72))",
         }}
       />
       <Kicker style={{ color: C.brassSoft, justifyContent: "center" }}>{t.finale.kicker}</Kicker>
@@ -673,7 +675,13 @@ function Finale() {
         {t.finale.body}
       </p>
       <div style={{ marginTop: 38, display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 28 }}>
-        <Button variant="gold" onClick={book}>
+        <Button
+          as="a"
+          href={getWhatsAppUrl(lang)}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="gold"
+        >
           {t.finale.book}
           <ArrowIcon size={17} stroke={2} flip={rtl} />
         </Button>

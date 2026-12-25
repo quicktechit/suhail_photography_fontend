@@ -105,3 +105,16 @@ export const COPY = {
     },
   },
 };
+
+export const WHATSAPP_NUMBER = "97466555087";
+
+export function getWhatsAppUrl(lang: Lang, packageName?: string) {
+  const message = packageName
+    ? lang === "ar"
+      ? `مرحباً سهيل لخدمات التصوير، أود حجز باقة ${packageName}. هل يمكنكم مشاركتي بالتوفر والتفاصيل؟`
+      : `Hello Suhail Photography, I would like to reserve the ${packageName} package. Could you please share availability and details?`
+    : lang === "ar"
+      ? "مرحباً سهيل لخدمات التصوير، أود حجز موعد لمناسبتي. هل يمكنكم مشاركتي بالتوفر والتفاصيل؟"
+      : "Hello Suhail Photography, I would like to reserve a date for my event. Could you please share availability and details?";
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
