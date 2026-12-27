@@ -215,7 +215,7 @@ export async function uploadBulkPhotosToDjango(
   emit();
 
   const prefix = usePublicNoAuth
-    ? `/api/v1/public/albums/${eventSlug}/photos`
+    ? `/api/v1/public/events/${eventSlug}/photos`
     : `/api/v1/studio/events/${eventSlug}/photos`;
 
   let plan: PresignResponse | null = null;
@@ -374,7 +374,7 @@ export async function getOrCreatePublicAlbum(input: {
   venue_en?: string;
   event_date?: string;
 }): Promise<{ created: boolean; album: StudioEvent }> {
-  const resp = await fetch(`${API_BASE}/api/v1/public/albums/get-or-create/`, {
+  const resp = await fetch(`${API_BASE}/api/v1/public/events/get-or-create/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),

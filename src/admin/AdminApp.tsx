@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarCheck2, FolderOpen, Images, Layers, LogOut, Package, Pencil, Plus, UploadCloud, X } from 'lucide-react';
+import { CalendarCheck2, FolderOpen, Images, Layers, LogOut, Package, Pencil, Plus, QrCode, UploadCloud, X } from 'lucide-react';
 import { apiFetch, clearTokens, getAccessToken } from '../api/adminClient';
 import { AdminLogin } from './AdminLogin';
 import { AlbumPhotosView } from './components/AlbumPhotosView';
+import { EventQrModal } from './components/EventQrModal';
 import type { BookingInquiry, BookingStatus, StudioEvent, StudioPackage, UploadBatch } from './types';
 import { uploadBulkPhotosToDjango, type BulkUploadProgress } from './uploader';
 
@@ -23,6 +24,7 @@ export function AdminApp() {
   // Album create/edit modal state
   const [albumModal, setAlbumModal] = useState<'create' | 'edit' | null>(null);
   const [editingAlbumSlug, setEditingAlbumSlug] = useState<string | null>(null);
+  const [qrEvent, setQrEvent] = useState<StudioEvent | null>(null);
   const [albumForm, setAlbumForm] = useState({
     name_en: '',
     name_ar: '',
@@ -203,6 +205,12 @@ export function AdminApp() {
                     <td className="px-4 py-3 text-right text-xs tabular-nums">{ev.indexed_count}/{ev.photo_count}</td>
                     <td className="px-5 py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        <button
+                          onClick={() => setQrEvent(ev)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 border border-slate-300 rounded text-xs cursor-pointer"
+                        >
+                          <QrCode className="w-3 h-3" /> QR Share
+                        </button>
                         <button
                           onClick={() => {
                             setSelectedSlug(ev.slug);
@@ -416,6 +424,10 @@ export function AdminApp() {
             </div>
           </form>
         </div>
+      )}
+
+      {qrEvent && (
+        <EventQrModal event={qrEvent} onClose={() => setQrEvent(null)} />
       )}
 
       {pkgModal && (

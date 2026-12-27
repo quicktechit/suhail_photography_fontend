@@ -3,7 +3,16 @@ import { ApiError, fetchEventDetail, fetchEvents, fetchPackages, verifyEventPin 
 import type { Album, Package } from "../data";
 
 export type LoadStatus = "idle" | "loading" | "succeeded" | "failed";
-export type DetailStatus = "idle" | "loading" | "succeeded" | "pin_required" | "not_found" | "failed";
+export type DetailStatus =
+  | "idle"
+  | "loading"
+  | "succeeded"
+  | "pin_required"
+  | "qr_required"
+  | "qr_invalid"
+  | "qr_expired"
+  | "not_found"
+  | "failed";
 
 export const loadEvents = createAsyncThunk("gallery/loadEvents", async (query?: string) => {
   return await fetchEvents(query);
@@ -11,13 +20,22 @@ export const loadEvents = createAsyncThunk("gallery/loadEvents", async (query?: 
 
 export const loadEventDetail = createAsyncThunk(
   "gallery/loadEventDetail",
-  async (slug: string, { rejectWithValue }) => {
+  async ({ slug, qrToken }: { slug: string; qrToken?: string }, { rejectWithValue }) => {
     try {
-      return await fetchEventDetail(slug);
+      return await fetchEventDetail(slug, qrToken);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 403 && err.code === "pin_required") {
           return rejectWithValue({ slug, status: "pin_required" as const });
+        }
+        if (err.status === 403 && err.code === "qr_required") {
+          return rejectWithValue({ slug, status: "qr_required" as const });
+        }
+        if (err.status === 403 && err.code === "qr_invalid") {
+          return rejectWithValue({ slug, status: "qr_invalid" as const });
+        }
+        if ((err.status === 403 || err.status === 410) && err.code === "qr_expired") {
+          return rejectWithValue({ slug, status: "qr_expired" as const });
         }
         if (err.status === 404) {
           return rejectWithValue({ slug, status: "not_found" as const });
@@ -89,11 +107,17 @@ const gallerySlice = createSlice({
         s.eventsStatus = "failed";
       })
       .addCase(loadEventDetail.pending, (s, a) => {
-        s.eventDetailStatus[a.meta.arg] = "loading";
+        s.eventDetailStatus[a.meta.arg.slug] = "loading";
       })
       .addCase(loadEventDetail.fulfilled, (s, a) => {
+        s.eventDetails[a.meta.arg.slug] = a.payload;
+        s.eventDetailStatus[a.meta.arg.slug] = "succeeded";
         s.eventDetails[a.payload.id] = a.payload;
         s.eventDetailStatus[a.payload.id] = "succeeded";
+        if (a.payload.uuid) {
+          s.eventDetails[a.payload.uuid] = a.payload;
+          s.eventDetailStatus[a.payload.uuid] = "succeeded";
+        }
       })
       .addCase(loadEventDetail.rejected, (s, a) => {
         const payload = a.payload as { slug: string; status: DetailStatus } | undefined;
@@ -102,8 +126,14 @@ const gallerySlice = createSlice({
         }
       })
       .addCase(unlockEventWithPin.fulfilled, (s, a) => {
+        s.eventDetails[a.meta.arg.slug] = a.payload;
+        s.eventDetailStatus[a.meta.arg.slug] = "succeeded";
         s.eventDetails[a.payload.id] = a.payload;
         s.eventDetailStatus[a.payload.id] = "succeeded";
+        if (a.payload.uuid) {
+          s.eventDetails[a.payload.uuid] = a.payload;
+          s.eventDetailStatus[a.payload.uuid] = "succeeded";
+        }
       })
       .addCase(loadPackages.pending, (s) => {
         s.packagesStatus = "loading";

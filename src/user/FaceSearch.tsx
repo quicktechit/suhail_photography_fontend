@@ -44,6 +44,16 @@ const COPY = {
     download: "Download",
     backEvent: "Back to event",
     allEvents: "All events",
+    consentTitle: "Face Search Consent",
+    consentBody:
+      "To find your photos in this event, Suhail needs your permission to scan your face using your camera or an uploaded selfie.",
+    consentPoints: [
+      "Your selfie is used only to match your face against photos in this event.",
+      "Your selfie and facial data are not stored or shared after the search.",
+      "You can close this page or cancel at any time.",
+    ],
+    consentAgree: "I Agree & Scan Face",
+    consentDecline: "Cancel",
   },
   ar: {
     topLabel: "لحظة لالتقاط سيلفي",
@@ -73,6 +83,16 @@ const COPY = {
     download: "تنزيل",
     backEvent: "العودة للمناسبة",
     allEvents: "جميع المناسبات",
+    consentTitle: "الموافقة على البحث بالوجه",
+    consentBody:
+      "للعثور على صورك في هذه المناسبة، يحتاج سهيل إلى موافقتك لمسح وجهك عبر الكاميرا أو عبر صورة سيلفي ترفعها.",
+    consentPoints: [
+      "تُستخدم صورة السيلفي فقط لمطابقة وجهك مع صور هذه المناسبة.",
+      "لا يتم حفظ صورتك أو بيانات وجهك أو مشاركتها بعد انتهاء البحث.",
+      "يمكنك إغلاق الصفحة أو الإلغاء في أي وقت.",
+    ],
+    consentAgree: "أوافق وابدأ مسح الوجه",
+    consentDecline: "إلغاء",
   },
 } satisfies Record<Lang, unknown>;
 
@@ -82,7 +102,7 @@ const column: Style = { display: "flex", flexDirection: "column", alignItems: "c
 type CameraErrorReason = "insecure" | "permission" | "other" | null;
 
 /** Owns the camera stream. A stream that resolves after stop() or unmount is closed immediately. */
-function useCamera() {
+function useCamera(enabled: boolean) {
   const dispatch = useAppDispatch();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -146,9 +166,13 @@ function useCamera() {
   }, [dispatch, stop]);
 
   useEffect(() => {
+    if (!enabled) {
+      stop();
+      return;
+    }
     void start();
     return stop;
-  }, [start, stop]);
+  }, [enabled, start, stop]);
 
   return { videoRef, start, stop, cameraError };
 }
@@ -162,8 +186,9 @@ export default function FaceSearch() {
   const albums = useAppSelector((s) => s.gallery.events);
   const activeEvent = albums.find((a) => a.id === eventId);
   const t = COPY[lang];
+  const [consentGiven, setConsentGiven] = useState(false);
   const { phase, previewUrl, found, error } = useAppSelector((s) => s.faceSearch);
-  const { videoRef, start, stop, cameraError } = useCamera();
+  const { videoRef, start, stop, cameraError } = useCamera(consentGiven);
   const fileInput = useRef<HTMLInputElement>(null);
   const objectUrls = useRef(new Set<string>());
   const scan = useRef(0);
@@ -199,6 +224,7 @@ export default function FaceSearch() {
   );
 
   const runMatch = async (selfie: Blob) => {
+    if (!consentGiven) return;
     const id = ++scan.current;
     const url = createUrl(selfie);
     stop();
@@ -310,7 +336,83 @@ export default function FaceSearch() {
       </header>
 
       <div style={{ ...column, flex: 1, justifyContent: "space-between", padding: mobile ? "22px 16px 26px" : "28px 24px 30px", gap: mobile ? 22 : 28 }}>
-        <div style={{ ...column, textAlign: "center" }}>
+        {!consentGiven ? (
+          <div style={{ ...column, flex: 1, justifyContent: "center", width: "100%", maxWidth: 460, margin: "0 auto", textAlign: "center", gap: 20 }}>
+            <span aria-hidden="true" style={{ color: "#c5a25b", display: "inline-flex" }}>
+              <EyeMark width={34} />
+            </span>
+            <div>
+              <h1 style={{ fontFamily: FONT.sans, fontSize: "clamp(1.38rem, 2.4vw, 1.72rem)", fontWeight: 700, letterSpacing: "-0.015em", color: C.navy }}>
+                {t.consentTitle}
+              </h1>
+              <p style={{ marginTop: 10, fontSize: "0.92rem", color: "#4f5e70", lineHeight: 1.6 }}>
+                {t.consentBody}
+              </p>
+            </div>
+
+            <div
+              style={{
+                width: "100%",
+                textAlign: lang === "ar" ? "right" : "left",
+                background: "#faf8f4",
+                border: "1px solid rgba(197, 162, 91, 0.36)",
+                borderRadius: 12,
+                padding: "16px 18px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+            >
+              {t.consentPoints.map((point) => (
+                <div key={point} style={{ display: "flex", alignItems: "flex-start", gap: 10, fontSize: "0.84rem", color: "#2f3c4c", lineHeight: 1.5 }}>
+                  <span style={{ color: "#b89855", marginTop: 2, flexShrink: 0 }}>
+                    <ShieldCheckIcon size={16} stroke={1.8} />
+                  </span>
+                  <span>{point}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ ...column, gap: 10, width: "100%" }}>
+              <Hoverable
+                as="button"
+                type="button"
+                onClick={() => setConsentGiven(true)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 9,
+                  width: "100%",
+                  padding: "13px 26px",
+                  borderRadius: 8,
+                  background: C.ink,
+                  color: C.white,
+                  fontSize: "0.92rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  transition: "background 0.2s, transform 0.15s",
+                }}
+                hoverStyle={{ background: C.blueHover, transform: "translateY(-1px)" }}
+              >
+                <CameraIcon size={18} stroke={1.9} />
+                {t.consentAgree}
+              </Hoverable>
+
+              <Hoverable
+                as="button"
+                type="button"
+                onClick={close}
+                style={{ fontSize: "0.84rem", fontWeight: 500, color: "#6b7888", padding: "6px 12px" }}
+                hoverStyle={{ color: C.navy }}
+              >
+                {t.consentDecline}
+              </Hoverable>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ ...column, textAlign: "center" }}>
           <span aria-hidden="true" style={{ color: "#c5a25b", display: "inline-flex", marginBottom: 10 }}>
             <EyeMark width={30} />
           </span>
@@ -437,27 +539,29 @@ export default function FaceSearch() {
           </p>
         </div>
 
-        {found.length > 0 && (
-          <div style={{ width: "100%", maxWidth: 960, marginTop: 8 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 16 }}>
-              {found.map((match, i) => (
-                <div key={match.id} style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid rgba(14, 27, 44, 0.1)", background: "#f5f3ee" }}>
-                  <img src={match.thumbnailUrl || match.previewUrl} alt={`Matched event photo ${i + 1}`} style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover" }} />
-                  <Hoverable
-                    as="a"
-                    href={match.downloadUrl}
-                    download={match.filename || true}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: "block", textAlign: "center", padding: "9px 12px", fontSize: "0.82rem", fontWeight: 600, color: "#0e1b2c", background: C.white }}
-                    hoverStyle={{ background: "#0e1b2c", color: C.white }}
-                  >
-                    {t.download}
-                  </Hoverable>
+            {found.length > 0 && (
+              <div style={{ width: "100%", maxWidth: 960, marginTop: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 16 }}>
+                  {found.map((match, i) => (
+                    <div key={match.id} style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid rgba(14, 27, 44, 0.1)", background: "#f5f3ee" }}>
+                      <img src={match.thumbnailUrl || match.previewUrl} alt={`Matched event photo ${i + 1}`} style={{ width: "100%", aspectRatio: "4 / 3", objectFit: "cover" }} />
+                      <Hoverable
+                        as="a"
+                        href={match.downloadUrl}
+                        download={match.filename || true}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ display: "block", textAlign: "center", padding: "9px 12px", fontSize: "0.82rem", fontWeight: 600, color: "#0e1b2c", background: C.white }}
+                        hoverStyle={{ background: "#0e1b2c", color: C.white }}
+                      >
+                        {t.download}
+                      </Hoverable>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </section>

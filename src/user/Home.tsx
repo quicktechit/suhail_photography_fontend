@@ -5,7 +5,7 @@ import { getWhatsAppUrl, type Lang } from "../data";
 import { useSectionProgress } from "../hooks";
 import { useAppDispatch, useAppSelector, useLang, useViewport } from "../store";
 import { openBooking } from "../store/uiSlice";
-import { C, EASE, FONT, cover, gutter, responsiveColumns, type Style } from "../theme";
+import { C, FONT, gutter, responsiveColumns, type Style } from "../theme";
 
 const HOME_COPY = {
   en: {
@@ -114,7 +114,7 @@ function ScrollThread({ d, style }: { d: string; style?: Style }) {
 }
 
 function Hero() {
-  const { rtl, viewport } = useHome();
+  const { viewport } = useHome();
   const { mobile, small } = viewport;
   return (
     <section
@@ -161,7 +161,7 @@ function Hero() {
         }}
       >
         <img
-          src="./logo-dark.png"
+          src="/logo-dark.png"
           alt="Suhail Photography — سهيل لخدمات التصوير"
           loading="eager"
           decoding="async"
@@ -171,10 +171,6 @@ function Hero() {
             objectFit: "contain",
           }}
         />
-        <Button as={Link} to="/galleries" variant="gold">
-          {rtl ? "ابحث عن صورك" : "Find My Photo"}
-          <ArrowIcon size={17} stroke={2} flip={rtl} />
-        </Button>
       </div>
 
       <div
@@ -206,164 +202,6 @@ const sectionHead: Style = {
   marginBottom: 46,
 };
 const sectionSub: Style = { marginTop: 12, maxWidth: 560, color: C.inkMuted, fontSize: "1.02rem" };
-
-function FeaturedAlbums() {
-  const { rtl, viewport, t } = useHome();
-  const albums = useAppSelector((s) => s.gallery.events);
-  const eventsStatus = useAppSelector((s) => s.gallery.eventsStatus);
-  return (
-    <section
-      id="albums"
-      aria-labelledby="su-albums-title"
-      style={{
-        background: `radial-gradient(50% 45% at 85% 15%, rgba(212, 166, 80, 0.12), transparent 70%), radial-gradient(45% 40% at 12% 85%, rgba(255, 255, 255, 0.04), transparent 70%), ${C.ink}`,
-        color: C.paper,
-        padding: `${viewport.mobile ? 76 : 112}px ${gutter(viewport)}`,
-        borderBlock: "1px solid rgba(212, 166, 80, 0.28)",
-      }}
-    >
-      <div style={sectionHead}>
-        <div>
-          <Kicker style={{ color: C.brassSoft }}>{t.albums.kicker}</Kicker>
-          <h2 id="su-albums-title" style={{ ...titleStyle(rtl), color: C.paper }}>
-            {t.albums.title}
-          </h2>
-          <p style={{ ...sectionSub, color: "rgba(253, 251, 247, 0.72)" }}>{t.albums.body}</p>
-        </div>
-        <Hoverable
-          as={Link}
-          to="/galleries"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            fontWeight: 600,
-            fontSize: "0.92rem",
-            paddingBottom: 4,
-            borderBottom: "1px solid rgba(228, 193, 122, 0.55)",
-            transition: "border-color 0.25s, color 0.25s",
-          }}
-          hoverStyle={{ color: C.brassSoft, borderBottom: `1px solid ${C.brassSoft}` }}
-        >
-          {t.albums.viewAll}
-          <ArrowIcon size={17} stroke={2} flip={rtl} />
-        </Hoverable>
-      </div>
-
-      {albums.length === 0 ? (
-        <div
-          style={{
-            padding: "48px 24px",
-            borderRadius: 18,
-            border: "1px solid rgba(212, 166, 80, 0.25)",
-            background: "rgba(253, 251, 247, 0.04)",
-            textAlign: "center",
-            color: "rgba(253, 251, 247, 0.75)",
-          }}
-        >
-          {eventsStatus === "loading" || eventsStatus === "idle"
-            ? rtl
-              ? "جارٍ تحميل الألبومات..."
-              : "Loading albums..."
-            : rtl
-              ? "لا توجد ألبومات متاحة حالياً."
-              : "No albums available yet."}
-        </div>
-      ) : (
-        <div style={{ ...responsiveColumns(viewport), gap: 28 }}>
-          {albums.slice(0, 3).map((album, i) => (
-            <Reveal key={album.id} delay={i * 110}>
-              <Hoverable
-                as={Link}
-                to={`/gallery/${album.id}`}
-                style={{
-                  display: "block",
-                  background: "rgba(253, 251, 247, 0.06)",
-                  border: "1px solid rgba(212, 166, 80, 0.28)",
-                  borderRadius: 22,
-                  padding: "16px 16px 24px",
-                  transition: `transform 0.45s ${EASE}, border-color 0.35s, box-shadow 0.45s, background 0.35s`,
-                }}
-                hoverStyle={{
-                  transform: "translateY(-7px)",
-                  background: "rgba(253, 251, 247, 0.09)",
-                  border: `1px solid ${C.brass}`,
-                  boxShadow: "0 30px 60px -28px rgba(10, 22, 26, 0.65)",
-                }}
-              >
-                {(hovered) => (
-                  <>
-                    <div
-                      style={{
-                        position: "relative",
-                        aspectRatio: "4 / 5",
-                        borderRadius: "170px 170px 12px 12px",
-                        overflow: "hidden",
-                        background: C.blueDeep,
-                      }}
-                    >
-                      <img
-                        src={album.coverUrl || album.photos[0]}
-                        alt={rtl ? album.arName : album.name}
-                        loading="lazy"
-                        style={{
-                          ...cover,
-                          transform: hovered ? "scale(1.08)" : undefined,
-                          transition: `transform 0.85s ${EASE}`,
-                        }}
-                      />
-                      <span
-                        dir="ltr"
-                        style={{
-                          position: "absolute",
-                          bottom: 12,
-                          insetInlineStart: 12,
-                          padding: "5px 11px",
-                          borderRadius: 8,
-                          background: "rgba(23, 44, 51, 0.88)",
-                          backdropFilter: "blur(8px)",
-                          border: "1px solid rgba(212, 166, 80, 0.38)",
-                          fontFamily: FONT.mono,
-                          fontSize: "0.7rem",
-                          color: C.brassSoft,
-                        }}
-                      >
-                        {album.photoCount ?? album.photos.length} {t.albums.photosLabel}
-                      </span>
-                    </div>
-                    <div style={{ padding: "18px 8px 0" }}>
-                      <span style={{ display: "block", fontSize: "0.78rem", color: C.brassSoft, letterSpacing: "0.04em" }}>
-                        {rtl ? `${album.arVenue} · ${album.arDate}` : `${album.venue} · ${album.date}`}
-                      </span>
-                      <h3 style={{ fontFamily: FONT.display, fontSize: 21, marginTop: 4, color: C.paper }}>
-                        {rtl ? album.arName : album.name}
-                      </h3>
-                      <span
-                        style={{
-                          marginTop: 12,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: hovered ? 12 : 8,
-                          fontSize: "0.86rem",
-                          fontWeight: 600,
-                          color: hovered ? C.brassSoft : "rgba(253, 251, 247, 0.82)",
-                          transition: "gap 0.25s, color 0.25s",
-                        }}
-                      >
-                        {t.albums.openLabel}
-                        <ArrowIcon size={17} stroke={2} flip={rtl} />
-                      </span>
-                    </div>
-                  </>
-                )}
-              </Hoverable>
-            </Reveal>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
 
 function HomePackages() {
   const dispatch = useAppDispatch();
@@ -642,7 +480,7 @@ function Finale() {
     >
       <ScrollThread d="M6 0 C2 50 8 82 30 84 C44 85 49 72 50 60" />
       <img
-        src="./logo.png"
+        src="/logo.png"
         alt=""
         aria-hidden="true"
         style={{
@@ -712,7 +550,6 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <FeaturedAlbums />
       <HomePackages />
       <Delivery />
       <Finale />

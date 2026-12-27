@@ -64,7 +64,7 @@ export default function Footer() {
             style={{ display: "inline-flex", alignItems: "center", gap: mobile ? 8 : 10, whiteSpace: "nowrap" }}
           >
             <img
-              src="./logo-dark.png"
+              src="/logo-dark.png"
               alt={t.brandFull}
               style={{ height: mobile ? 74 : 86, width: "auto", objectFit: "contain" }}
             />

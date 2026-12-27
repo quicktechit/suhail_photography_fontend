@@ -105,19 +105,54 @@ export async function fetchAlbumPhotos(
     params.set('status', options.status);
   }
   const query = params.toString();
-  const path = `/api/v1/public/albums/${encodeURIComponent(slug)}/photos/${query ? `?${query}` : ''}`;
+  const path = `/api/v1/public/events/${encodeURIComponent(slug)}/photos/${query ? `?${query}` : ''}`;
   return apiFetch<PaginatedResponse<AdminEventPhoto>>(path);
 }
 
 export async function fetchAlbumPhotoDetail(slug: string, photoId: string): Promise<AdminEventPhoto> {
   return apiFetch<AdminEventPhoto>(
-    `/api/v1/public/albums/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/`
+    `/api/v1/public/events/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/`
   );
 }
 
 export async function deleteAlbumPhoto(slug: string, photoId: string): Promise<void> {
   return apiFetch<void>(
-    `/api/v1/public/albums/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/`,
+    `/api/v1/public/events/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/`,
     { method: 'DELETE' }
+  );
+}
+
+export interface EventQrLink {
+  id: number;
+  token: string;
+  expires_at: string;
+  is_revoked?: boolean;
+  created_at?: string;
+  share_url: string;
+}
+
+export async function fetchEventQrLinks(eventIdOrSlug: string): Promise<EventQrLink[]> {
+  return apiFetch<EventQrLink[]>(
+    `/api/v1/events/${encodeURIComponent(eventIdOrSlug)}/qr-links/`
+  );
+}
+
+export async function createEventQrLink(
+  eventIdOrSlug: string,
+  expiresInMinutes: number
+): Promise<EventQrLink> {
+  return apiFetch<EventQrLink>(
+    `/api/v1/events/${encodeURIComponent(eventIdOrSlug)}/qr-links/`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ expires_in_minutes: expiresInMinutes }),
+    }
+  );
+}
+
+export async function revokeEventQrLink(tokenId: number): Promise<{ status: string }> {
+  return apiFetch<{ status: string }>(
+    `/api/v1/qr-links/${tokenId}/revoke/`,
+    { method: 'POST' }
   );
 }

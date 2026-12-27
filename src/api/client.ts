@@ -175,6 +175,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const EVENT_TOKEN_PREFIX = "suhail-event-token:";
+const QR_TOKEN_PREFIX = "suhail-qr-token:";
 
 export function getSavedEventToken(slug: string): string {
   try {
@@ -192,6 +193,22 @@ export function saveEventToken(slug: string, token: string): void {
   }
 }
 
+export function getSavedQrToken(slug: string): string {
+  try {
+    return sessionStorage.getItem(`${QR_TOKEN_PREFIX}${slug}`) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveQrToken(slug: string, token: string): void {
+  try {
+    sessionStorage.setItem(`${QR_TOKEN_PREFIX}${slug}`, token);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 export async function fetchEvents(query?: string): Promise<Album[]> {
   const params = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
   const data = await request<Paginated<ApiEvent> | ApiEvent[]>(`/events/${params}`);
@@ -199,11 +216,16 @@ export async function fetchEvents(query?: string): Promise<Album[]> {
   return list.map(mapEvent);
 }
 
-export async function fetchEventDetail(slug: string): Promise<Album> {
-  const token = getSavedEventToken(slug);
+export async function fetchEventDetail(slug: string, qrToken?: string): Promise<Album> {
+  const pinToken = getSavedEventToken(slug);
+  const activeQrToken = qrToken?.trim() || getSavedQrToken(slug);
+  if (qrToken?.trim()) {
+    saveQrToken(slug, qrToken.trim());
+  }
   const headers: Record<string, string> = {};
-  if (token) headers["X-Event-Token"] = token;
-  const data = await request<ApiEvent>(`/events/${encodeURIComponent(slug)}/`, { headers });
+  if (pinToken) headers["X-Event-Token"] = pinToken;
+  const query = activeQrToken ? `?token=${encodeURIComponent(activeQrToken)}` : "";
+  const data = await request<ApiEvent>(`/events/${encodeURIComponent(slug)}/${query}`, { headers });
   return mapEvent(data);
 }
 
@@ -221,8 +243,14 @@ export async function verifyEventPin(slug: string, pin: string): Promise<string>
 }
 
 export async function fetchPhotoDownloadUrl(slug: string, photoId: string): Promise<{ downloadUrl: string; filename: string }> {
+  const pinToken = getSavedEventToken(slug);
+  const qrToken = getSavedQrToken(slug);
+  const headers: Record<string, string> = {};
+  if (pinToken) headers["X-Event-Token"] = pinToken;
+  const query = qrToken ? `?token=${encodeURIComponent(qrToken)}` : "";
   const data = await request<{ download_url: string; filename: string }>(
-    `/events/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/download/`,
+    `/events/${encodeURIComponent(slug)}/photos/${encodeURIComponent(photoId)}/download/${query}`,
+    { headers },
   );
   return {
     downloadUrl: resolveMediaUrl(data.download_url),

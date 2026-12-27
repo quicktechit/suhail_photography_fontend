@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowIcon,
   BackArrowIcon,
@@ -51,22 +51,28 @@ export default function EventGallery() {
   const lang = useLang();
   const ar = lang === "ar";
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const qrToken = searchParams.get("token")?.trim() || undefined;
   const events = useAppSelector((s) => s.gallery.events);
   const detail = useAppSelector((s) => (id ? s.gallery.eventDetails[id] : undefined));
   const detailStatus = useAppSelector((s) => (id ? s.gallery.eventDetailStatus[id] : undefined));
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState<string | null>(null);
   const [verifyingPin, setVerifyingPin] = useState(false);
+  const attemptedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (id && !detail && detailStatus !== "loading" && detailStatus !== "pin_required") {
-      void dispatch(loadEventDetail(id));
-    }
-  }, [dispatch, id, detail, detailStatus]);
+    if (!id || detail) return;
+    const attemptKey = `${id}:${qrToken ?? ""}`;
+    if (attemptedKeyRef.current === attemptKey) return;
+    if (detailStatus === "loading" || detailStatus === "pin_required") return;
+    attemptedKeyRef.current = attemptKey;
+    void dispatch(loadEventDetail({ slug: id, qrToken }));
+  }, [dispatch, id, qrToken, detail, detailStatus]);
 
   useEffect(() => () => void dispatch(closePhoto()), [dispatch, id]);
 
-  const event = detail ?? (id ? events.find((a) => a.id === id) : undefined);
+  const event = detail ?? (id ? events.find((a) => a.id === id || a.uuid === id) : undefined);
 
   if (detailStatus === "loading" && !detail) {
     return <PageLoader />;
@@ -105,6 +111,60 @@ export default function EventGallery() {
                 ? "حدث خطأ أثناء تحميل صور المناسبة. يرجى المحاولة لاحقاً."
                 : "Something went wrong while loading this gallery. Please try again later."}
           </p>
+          <Link to="/galleries" style={{ ...primary, marginTop: 6 }}>
+            {ar ? "العودة إلى المناسبات" : "Back to all events"}
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  if (id && (detailStatus === "qr_expired" || detailStatus === "qr_invalid" || detailStatus === "qr_required")) {
+    const title =
+      detailStatus === "qr_expired"
+        ? ar
+          ? "انتهت صلاحية رمز QR"
+          : "QR Link Expired"
+        : detailStatus === "qr_invalid"
+          ? ar
+            ? "رمز QR غير صالح"
+            : "Invalid QR Link"
+          : ar
+            ? "يتطلب رمز QR للوصول"
+            : "QR Access Required";
+    const message =
+      detailStatus === "qr_expired"
+        ? ar
+          ? "انتهت مدة صلاحية هذا الرابط. يرجى التواصل مع الاستوديو أو المصور للحصول على رمز QR جديد."
+          : "This QR access link has expired. Please contact the studio or photographer for a new QR code."
+        : detailStatus === "qr_invalid"
+          ? ar
+            ? "رابط الوصول غير صالح أو تم إلغاؤه."
+            : "This QR access link is invalid or has been revoked."
+          : ar
+            ? "هذا المعرض متاح فقط عبر مسح رمز QR الخاص بالمناسبة."
+            : "This gallery can only be accessed by scanning a valid event QR code.";
+
+    return (
+      <section style={{ minHeight: "85vh", display: "grid", placeItems: "center", padding: "110px 20px 80px", background: "#fbfaf7", color: "#0e1b2c" }}>
+        <div
+          style={{
+            width: "min(100%, 440px)",
+            background: C.white,
+            border: "1px solid rgba(197, 162, 91, 0.35)",
+            borderRadius: 18,
+            padding: 32,
+            textAlign: "center",
+            display: "grid",
+            gap: 14,
+            boxShadow: "0 24px 48px -32px rgba(14, 27, 44, 0.16)",
+          }}
+        >
+          <span aria-hidden="true" style={{ display: "inline-flex", justifyContent: "center", color: C.brassDeep }}>
+            <ShieldCheckIcon size={28} />
+          </span>
+          <h1 style={{ ...serifHeading, fontSize: "1.6rem" }}>{title}</h1>
+          <p style={{ fontSize: "0.9rem", color: "#5e6c7c" }}>{message}</p>
           <Link to="/galleries" style={{ ...primary, marginTop: 6 }}>
             {ar ? "العودة إلى المناسبات" : "Back to all events"}
           </Link>

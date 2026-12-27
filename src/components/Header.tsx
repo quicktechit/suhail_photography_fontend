@@ -166,7 +166,7 @@ export default function Header() {
         >
           {(hovered) => (
             <img
-              src="./logo-light.png"
+              src="/logo-light.png"
               alt={t.brandFull}
               style={{
                 height: mobile ? 42 : 65,
@@ -191,7 +191,6 @@ export default function Header() {
                 label={homeLabel}
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               />
-              <NavItem to="/galleries">{t.nav.eventPhotos}</NavItem>
               <UnderlineLink as="a" href="#packages" label={t.nav.packages} onClick={scrollToSection("packages")} />
             </>
           ) : (
@@ -199,11 +198,9 @@ export default function Header() {
               <NavItem to="/" end>
                 {homeLabel}
               </NavItem>
-              <NavItem to="/galleries">{t.nav.eventPhotos}</NavItem>
               <NavItem to="/packages">{t.nav.packages}</NavItem>
             </>
           )}
-          <NavItem to="/face-search">{t.nav.faceSearch}</NavItem>
         </nav>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -286,8 +283,6 @@ export default function Header() {
         >
           {[
             ["/", homeLabel],
-            ["/galleries", t.nav.eventPhotos],
-            ["/face-search", t.nav.faceSearch],
             ["/packages", t.nav.packages],
           ].map(([to, label]) => (
             <Link key={to} to={to} style={drawerItem} onClick={() => dispatch(setMenuOpen(false))}>
